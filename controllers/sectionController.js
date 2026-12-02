@@ -1,20 +1,22 @@
 const Section = require("../models/Section");
 const Course = require("../models/Course");
+const Lesson = require("../models/Lesson");
 const mongoose = require("mongoose");
 
 const createSection = async (req, res) => {
   try {
     const { title, order } = req.body;
-    if (!title || order === undefined){
+    if (!title || order === undefined) {
       return res.status(400).json({
-        message: "Title and orde are required",
+        message: "Title and order are required",
       });
     }
-    const id = req.params.id;
-    if(!mongoose.Types.ObjectId.isValid(id)){
-        return res.status(400).json({
-            message: "Invalid course id"
-        })
+
+    const id = req.params.courseId ?? req.params.id;
+    if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        message: "Invalid course id",
+      });
     }
 
     const course = await Course.findById(id);
@@ -38,18 +40,20 @@ const createSection = async (req, res) => {
     });
 
     return res.status(201).json(section);
-  }catch(err){
-
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({
+      message: "Server error",
+    });
   }
-}
-    
-    
+};
+
 const getSectionsByCourse = async (req, res) => {
   try {
-    const { id } = req.params;
+    const id = req.params.courseId ?? req.params.id;
 
     // 1. Validate ID format
-    if (!mongoose.Types.ObjectId.isValid(id)) {
+    if (!id || !mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
         message: "Invalid course id",
       });
@@ -69,51 +73,53 @@ const getSectionsByCourse = async (req, res) => {
     // 4. Return result
     return res.status(200).json(sections);
   } catch (err) {
+    console.error(err);
     return res.status(500).json({
       message: "Server error",
-      error: err.message,
     });
   }
 };
 
-const getSectionById = async(req,res)=>{
-  try{const {id} = req.params;
+const getSectionById = async (req, res) => {
+  try {
+    const id = req.params.sectionId ?? req.params.id;
 
-  if(!mongoose.Types.ObjectId.isValid(id)){
-    return res.status(400).json({
-      message: "Section id not valid",
-    })
-  }
+    if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        message: "Section id not valid",
+      });
+    }
 
-  const section = await Section.findById(id).populate(
+    const section = await Section.findById(id).populate(
       "course",
       "title instructor status"
     );
 
-  if(!section){
-    return res.status(404).json({
-      message: "Section Not found"
-    })
-  }
+    if (!section) {
+      return res.status(404).json({
+        message: "Section Not found",
+      });
+    }
 
-  return res.status(200).json({
-    message: "Section fetched successfully",
-    section
-  })}
-  catch(err){
+    return res.status(200).json({
+      message: "Section fetched successfully",
+      section,
+    });
+  } catch (err) {
+    console.error(err);
     return res.status(500).json({
-      message: "Error fetching section data"
-    })
+      message: "Error fetching section data",
+    });
   }
 };
 
 const updateSection = async (req, res) => {
   try {
-    const { id } = req.params;
+    const id = req.params.sectionId ?? req.params.id;
     const { title, order } = req.body;
 
     // 1. Validate ID format
-    if (!mongoose.Types.ObjectId.isValid(id)) {
+    if (!id || !mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
         message: "Section ID not valid",
       });
@@ -156,19 +162,19 @@ const updateSection = async (req, res) => {
       section,
     });
   } catch (error) {
+    console.error(error);
     return res.status(500).json({
       message: "Server error",
-      error: error.message,
     });
   }
 };
 
 const deleteSection = async (req, res) => {
   try {
-    const { id } = req.params;
+    const id = req.params.sectionId ?? req.params.id;
 
     // 1. Validate ObjectId
-    if (!mongoose.Types.ObjectId.isValid(id)) {
+    if (!id || !mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
         message: "Invalid Section ID",
       });
@@ -200,16 +206,17 @@ const deleteSection = async (req, res) => {
       });
     }
 
-    // 5. Delete
+    // 5. Delete child lessons and section
+    await Lesson.deleteMany({ section: section._id });
     await section.deleteOne();
 
     return res.status(200).json({
       message: "Section deleted successfully",
     });
   } catch (error) {
+    console.error(error);
     return res.status(500).json({
       message: "Server error",
-      error: error.message,
     });
   }
 };
@@ -219,6 +226,5 @@ module.exports = {
   getSectionById,
   getSectionsByCourse,
   updateSection,
-  deleteSection
-}
-
+  deleteSection,
+};

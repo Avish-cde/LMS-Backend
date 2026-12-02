@@ -4,10 +4,10 @@ const morgan = require('morgan');
 
 // Import Routers
 const authRoutes = require('./routes/authRoutes');
-const courseRoutes = require("./routes/courseRoutes");
-const sectionRoutes = require("./routes/sectionRoutes");
-const lessonRoutes = require("./routes/lessonRoutes");
-const enrollmentRoutes = require("./routes/enrollmentRoutes");
+const courseRoutes = require('./routes/courseRoutes');
+const sectionRoutes = require('./routes/sectionRoutes');
+const lessonRoutes = require('./routes/lessonRoutes');
+const enrollmentRoutes = require('./routes/enrollmentRoutes');
 
 const app = express();
 
@@ -25,16 +25,24 @@ app.use('/api/v1/enrollments', enrollmentRoutes);
 
 // --- Root Health Check ---
 app.get('/', (req, res) => {
-    res.status(200).json({ message: "LMS API is running" });
+  res.status(200).json({ message: 'LMS API is running' });
 });
 
-// --- Global Error Handling Middleware (Optional but recommended) ---
+// --- 404 Handler for Unknown Routes ---
+app.use((req, res) => {
+  res.status(404).json({
+    message: `Route ${req.method} ${req.originalUrl} not found`,
+  });
+});
+
+// --- Global Error Handling Middleware ---
 app.use((err, req, res, next) => {
-    console.error(err.stack);
-    res.status(500).json({
-        message: "Internal Server Error",
-        error: process.env.NODE_ENV === 'development' ? err.message : undefined
-    });
+  console.error(err.stack);
+  const isDev = process.env.NODE_ENV === 'development';
+  res.status(err.statusCode || 500).json({
+    message: isDev ? err.message : 'Internal Server Error',
+    ...(isDev && { stack: err.stack }),
+  });
 });
 
 module.exports = app;

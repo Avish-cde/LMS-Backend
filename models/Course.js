@@ -54,4 +54,4 @@ courseSchema.index({
     status: 1,
 });
 
-module.exports = mongoose.Model("Course", courseSchema);
+module.exports = mongoose.model("Course", courseSchema);

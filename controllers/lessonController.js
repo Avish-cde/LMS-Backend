@@ -3,9 +3,11 @@ const Lesson = require("../models/Lesson");
 const Section = require("../models/Section");
 const Course = require("../models/Course");
 
+const ALLOWED_TYPES = ["video", "text"];
+
 const createLesson = async (req, res) => {
   try {
-    const { id } = req.params; // section ID
+    const sectionId = req.params.sectionId ?? req.params.id;
     const { title, type, content, duration, order, isPreview } = req.body;
 
     // 1. Basic field checks
@@ -15,15 +17,21 @@ const createLesson = async (req, res) => {
       });
     }
 
+    if (type !== undefined && !ALLOWED_TYPES.includes(type)) {
+      return res.status(400).json({
+        message: "Invalid lesson type",
+      });
+    }
+
     // 2. Validate ObjectId
-    if (!mongoose.Types.ObjectId.isValid(id)) {
+    if (!sectionId || !mongoose.Types.ObjectId.isValid(sectionId)) {
       return res.status(400).json({
         message: "Invalid section ID",
       });
     }
 
     // 3. Find Section
-    const section = await Section.findById(id);
+    const section = await Section.findById(sectionId);
     if (!section) {
       return res.status(404).json({
         message: "Section not found",
@@ -56,7 +64,7 @@ const createLesson = async (req, res) => {
       duration,
       order,
       isPreview,
-      section: id,
+      section: sectionId,
     });
 
     return res.status(201).json({
@@ -64,26 +72,26 @@ const createLesson = async (req, res) => {
       lesson,
     });
   } catch (error) {
+    console.error(error);
     return res.status(500).json({
       message: "Failed to process",
-      error: error.message,
     });
   }
 };
 
 const getLessonsBySection = async (req, res) => {
   try {
-    const { id } = req.params; // section ID
+    const sectionId = req.params.sectionId ?? req.params.id;
 
     // 1. Validate ID format
-    if (!mongoose.Types.ObjectId.isValid(id)) {
+    if (!sectionId || !mongoose.Types.ObjectId.isValid(sectionId)) {
       return res.status(400).json({
         message: "Invalid section ID",
       });
     }
 
     // 2. Find Section
-    const section = await Section.findById(id);
+    const section = await Section.findById(sectionId);
     if (!section) {
       return res.status(404).json({
         message: "Section not found",
@@ -91,7 +99,7 @@ const getLessonsBySection = async (req, res) => {
     }
 
     // 3. Query lessons using filter object and sort by order ascending
-    const lessons = await Lesson.find({ section: id }).sort({ order: 1 });
+    const lessons = await Lesson.find({ section: sectionId }).sort({ order: 1 });
 
     // 4. Return status and lesson data
     return res.status(200).json({
@@ -100,26 +108,26 @@ const getLessonsBySection = async (req, res) => {
       lessons,
     });
   } catch (error) {
+    console.error(error);
     return res.status(500).json({
       message: "Failed to process",
-      error: error.message,
     });
   }
 };
 
 const getLessonById = async (req, res) => {
   try {
-    const { id } = req.params; // section ID
+    const lessonId = req.params.lessonId ?? req.params.id;
 
     // 1. Validate ID format
-    if (!mongoose.Types.ObjectId.isValid(id)) {
+    if (!lessonId || !mongoose.Types.ObjectId.isValid(lessonId)) {
       return res.status(400).json({
         message: "Invalid lesson ID",
       });
     }
 
     // 2. Find lesson
-    const lesson = await Lesson.findById(id).populate("section");
+    const lesson = await Lesson.findById(lessonId).populate("section");
     if (!lesson) {
       return res.status(404).json({
         message: "Lesson not found",
@@ -131,26 +139,26 @@ const getLessonById = async (req, res) => {
       lesson,
     });
   } catch (error) {
+    console.error(error);
     return res.status(500).json({
       message: "Failed to process",
-      error: error.message,
     });
   }
 };
 
 const updateLesson = async (req, res) => {
   try {
-    const { id } = req.params; // Lesson ID
+    const lessonId = req.params.lessonId ?? req.params.id;
 
     // 1. Validate ID format
-    if (!mongoose.Types.ObjectId.isValid(id)) {
+    if (!lessonId || !mongoose.Types.ObjectId.isValid(lessonId)) {
       return res.status(400).json({
         message: "Invalid lesson ID",
       });
     }
 
     // 2. Find lesson (unpopulated)
-    const lesson = await Lesson.findById(id);
+    const lesson = await Lesson.findById(lessonId);
     if (!lesson) {
       return res.status(404).json({
         message: "Lesson not found",
@@ -186,6 +194,12 @@ const updateLesson = async (req, res) => {
     // 6. Update fields cleanly
     const { title, type, content, duration, order, isPreview } = req.body;
 
+    if (type !== undefined && !ALLOWED_TYPES.includes(type)) {
+      return res.status(400).json({
+        message: "Invalid lesson type",
+      });
+    }
+
     if (title !== undefined) lesson.title = title;
     if (type !== undefined) lesson.type = type;
     if (content !== undefined) lesson.content = content;
@@ -200,26 +214,26 @@ const updateLesson = async (req, res) => {
       lesson,
     });
   } catch (error) {
+    console.error(error);
     return res.status(500).json({
       message: "Failed to process",
-      error: error.message,
     });
   }
 };
 
 const deleteLesson = async (req, res) => {
   try {
-    const { id } = req.params; // Lesson ID
+    const lessonId = req.params.lessonId ?? req.params.id;
 
     // 1. Validate ID format
-    if (!mongoose.Types.ObjectId.isValid(id)) {
+    if (!lessonId || !mongoose.Types.ObjectId.isValid(lessonId)) {
       return res.status(400).json({
         message: "Invalid lesson ID",
       });
     }
 
     // 2. Find lesson (unpopulated)
-    const lesson = await Lesson.findById(id);
+    const lesson = await Lesson.findById(lessonId);
     if (!lesson) {
       return res.status(404).json({
         message: "Lesson not found",
@@ -248,7 +262,7 @@ const deleteLesson = async (req, res) => {
 
     if (!isOwner && !isAdmin) {
       return res.status(403).json({
-        message: "Unauthorized to update this lesson",
+        message: "Unauthorized to delete this lesson",
       });
     }
 
@@ -257,9 +271,9 @@ const deleteLesson = async (req, res) => {
       message: "Lesson deleted successfully",
     });
   } catch (error) {
+    console.error(error);
     return res.status(500).json({
       message: "Failed to process",
-      error: error.message,
     });
   }
 };
@@ -269,6 +283,5 @@ module.exports = {
   deleteLesson,
   updateLesson,
   getLessonsBySection,
-}
-
-
+  getLessonById,
+};

@@ -4,7 +4,7 @@ const mongoose = require("mongoose");
 
 const enrollCourse = async (req, res) => {
     try {
-        const { courseId } = req.params;
+        const courseId = req.params.courseId ?? req.params.id;
         const studentId = req.user._id;
 
         // 1. Validate ID format (use 400 for bad request)
@@ -14,7 +14,7 @@ const enrollCourse = async (req, res) => {
             });
         }
 
-        // 2. Check if course exists
+        // 2. Check if course exists and is published
         const course = await Course.findById(courseId);
         if (!course) {
             return res.status(404).json({
@@ -22,7 +22,20 @@ const enrollCourse = async (req, res) => {
             });
         }
 
-        // 3. Check for existing enrollment
+        if (course.status !== "published") {
+            return res.status(400).json({
+                message: "Course is not available for enrollment",
+            });
+        }
+
+        // 3. Prevent instructor from enrolling in their own course
+        if (course.instructor && course.instructor.equals(studentId)) {
+            return res.status(400).json({
+                message: "Instructors cannot enroll in their own course",
+            });
+        }
+
+        // 4. Check for existing enrollment
         let enrollment = await Enrollment.findOne({ student: studentId, course: courseId });
         if (enrollment) {
             return res.status(400).json({
@@ -30,21 +43,27 @@ const enrollCourse = async (req, res) => {
             });
         }
 
-        // 4. Create enrollment
+        // 5. Create enrollment
         enrollment = await Enrollment.create({
             student: studentId,
-            course: courseId
+            course: courseId,
         });
 
-        // 5. Send success response
+        // 6. Send success response
         return res.status(201).json({
             message: "Successfully enrolled in course",
             enrollment,
         });
     } catch (error) {
+        if (error.code === 11000) {
+            return res.status(400).json({
+                message: "Bad Request, Enrollment already exists",
+            });
+        }
+
+        console.error(error);
         return res.status(500).json({
             message: "Failed to process",
-            error: error.message,
         });
     }
 };
@@ -61,11 +80,11 @@ const getStudentEnrollments = async (req, res) => {
             enrollments,
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
             message: "Failed to process",
-            error: error.message,
         });
     }
 };
 
-module.exports = {enrollCourse,getStudentEnrollments}
+module.exports = { enrollCourse, getStudentEnrollments };
