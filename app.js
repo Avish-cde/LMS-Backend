@@ -2,6 +2,14 @@ const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
 
+const app = express();
+
+// --- Middleware ---
+app.use(express.json());
+app.use(cors());
+app.use(morgan('dev'));
+
+
 // Import Routers
 const authRoutes = require('./routes/authRoutes');
 const courseRoutes = require('./routes/courseRoutes');
@@ -9,12 +17,7 @@ const sectionRoutes = require('./routes/sectionRoutes');
 const lessonRoutes = require('./routes/lessonRoutes');
 const enrollmentRoutes = require('./routes/enrollmentRoutes');
 
-const app = express();
 
-// --- Middleware ---
-app.use(express.json());
-app.use(cors());
-app.use(morgan('dev'));
 
 // --- API Route Mounting ---
 app.use('/api/v1/auth', authRoutes);

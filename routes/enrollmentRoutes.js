@@ -3,7 +3,7 @@ const {
   enrollCourse,
   getStudentEnrollments,
 } = require('../controllers/enrollmentController');
-const protect = require('../middlewares/authMiddleware');
+const { protect } = require("../middlewares/authMiddleware");
 
 const router = express.Router({ mergeParams: true });
 
