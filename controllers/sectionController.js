@@ -70,6 +70,17 @@ const getSectionsByCourse = async (req, res) => {
     // 3. Fetch sections sorted by order
     const sections = await Section.find({ course: id }).sort({ order: 1 });
 
+
+    const isAdmin = req.user?.role === "admin";
+    const isOwner = Boolean(
+      req.user?._id && course.instructor?.equals(req.user._id)
+    );
+
+    if (course.status !== "published" && !isAdmin && !isOwner) {
+      return res.status(404).json({
+        message: "Course not found",
+      });
+    }
     // 4. Return result
     return res.status(200).json(sections);
   } catch (err) {
@@ -96,6 +107,25 @@ const getSectionById = async (req, res) => {
     );
 
     if (!section) {
+      return res.status(404).json({
+        message: "Section Not found",
+      });
+    }
+
+
+    const course = section.course;
+    if (!course) {
+      return res.status(404).json({
+        message: "Associated course not found",
+      });
+    }
+
+    const isAdmin = req.user?.role === "admin";
+    const isOwner = Boolean(
+      req.user?._id && course.instructor?.equals(req.user._id)
+    );
+
+    if (course.status !== "published" && !isAdmin && !isOwner) {
       return res.status(404).json({
         message: "Section Not found",
       });

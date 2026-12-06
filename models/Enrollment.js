@@ -19,7 +19,24 @@ const enrollmentSchema = new mongoose.Schema({
     enrolledAt: {
         type: Date,
         default: Date.now
+    },
+    completedLessons: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Lesson",
+
     }
+    ],
+    completionPercentage: {
+        type: Number,
+        default: 0,
+        min: 0,
+        max: 100,
+    },
+    completedAt : {
+        type: Date,
+        default : null
+    }
+
 }, {
     timestamps: true
 });

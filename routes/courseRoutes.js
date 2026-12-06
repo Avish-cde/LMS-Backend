@@ -5,6 +5,7 @@ const {
   getAllCourses,
   getCourseById,
   deleteCourse,
+  getMyCourses,
 } = require("../controllers/courseController");
 const sectionRoutes = require("./sectionRoutes");
 const enrollmentRoutes = require("./enrollmentRoutes");
@@ -22,13 +23,14 @@ const optionalProtect = (req, res, next) => {
   return protect(req, res, next);
 };
 
-router.use("/:id/sections", sectionRoutes);
-router.use("/:id/enroll", enrollmentRoutes);
+router.use("/:courseId/sections", sectionRoutes);
+router.use("/:courseId/enroll", enrollmentRoutes);
 
 router.post("/", protect, authorize("instructor", "admin"), createCourse);
-router.put("/:id", protect, authorize("instructor", "admin"), updateCourse);
+router.get("/mine", protect,authorize("instructor", "admin"),getMyCourses);
+router.put("/:courseId", protect, authorize("instructor", "admin"), updateCourse);
 router.get("/", getAllCourses);
-router.get("/:id", optionalProtect, getCourseById);
-router.delete("/:id", protect, authorize("instructor", "admin"), deleteCourse);
+router.get("/:courseId", optionalProtect, getCourseById);
+router.delete("/:courseId", protect, authorize("instructor", "admin"), deleteCourse);
 
 module.exports = router;

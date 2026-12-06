@@ -224,10 +224,50 @@ const deleteCourse = async (req, res) => {
   }
 };
 
+
+const getMyCourses = async (req, res) => {
+  try {
+    console.log(req)
+    const userId = req.user?._id;
+    if(!userId){
+      return res.status(401).json({
+        message: "User not found"
+      })
+    }
+
+
+    const filter = { instructor: userId };
+
+    if (req.query.status !== undefined) {
+      const status = String(req.query.status).trim().toLowerCase();
+      if (!ALLOWED_STATUSES.includes(status)) {
+        return res.status(400).json({
+          message: `Invalid status filter. Allowed values: ${ALLOWED_STATUSES.join(", ")}`,
+        });
+      }
+      filter.status = status;
+    }
+
+    const courses = await Course.find(filter).sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      count: courses.length,
+      courses
+    })
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      message: "Internal Server Error",
+    });
+  }
+}
+
 module.exports = {
   createCourse,
   updateCourse,
   getAllCourses,
   getCourseById,
   deleteCourse,
+  getMyCourses
 };
